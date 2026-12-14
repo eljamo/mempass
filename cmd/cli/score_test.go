@@ -5,6 +5,12 @@ import (
 	"testing"
 )
 
+// weakPassword is a top dictionary word, so it always gets the lowest score.
+const weakPassword = "password"
+
+// strongPassword is a generated-style password: 4 words, mixed case, digits, symbol padding.
+const strongPassword = "!!12&paper&SEA&onto&12!!"
+
 func TestScoreLabel(t *testing.T) {
 	t.Parallel()
 
@@ -31,19 +37,17 @@ func TestScoreLabel(t *testing.T) {
 func TestEvaluatePasswordsShowScore(t *testing.T) {
 	t.Parallel()
 
-	pws := []string{"password", "!!12&paper&SEA&onto&12!!"}
+	pws := []string{weakPassword, strongPassword}
 	lines, _ := evaluatePasswords(pws, true)
 
 	if len(lines) != 2 {
 		t.Fatalf("evaluatePasswords returned %d lines, want 2", len(lines))
 	}
 
-	// "password" is a top dictionary word, guaranteed weakest score
-	if !strings.HasPrefix(lines[0], "password") || !strings.Contains(lines[0], "Unthrottled: [0/4, Very Weak]") {
+	if !strings.HasPrefix(lines[0], weakPassword) || !strings.Contains(lines[0], "Unthrottled: [0/4, Very Weak]") {
 		t.Errorf("weak password line = %q, want prefix \"password\" and \"Unthrottled: [0/4, Very Weak]\"", lines[0])
 	}
 
-	// generated-style password: 4 words, mixed case, digits, symbol padding
 	if !strings.Contains(lines[1], "Throttled: [4/4, Very Strong]") || !strings.Contains(lines[1], "Unthrottled: [4/4, Very Strong]") {
 		t.Errorf("strong password line = %q, want Throttled and Unthrottled both \"[4/4, Very Strong]\"", lines[1])
 	}
@@ -57,7 +61,7 @@ func TestEvaluatePasswordsShowScore(t *testing.T) {
 func TestEvaluatePasswordsHideScore(t *testing.T) {
 	t.Parallel()
 
-	pws := []string{"password", "!!12&paper&SEA&onto&12!!"}
+	pws := []string{weakPassword, strongPassword}
 	lines, _ := evaluatePasswords(pws, false)
 
 	if len(lines) != 2 || lines[0] != pws[0] || lines[1] != pws[1] {
@@ -68,7 +72,7 @@ func TestEvaluatePasswordsHideScore(t *testing.T) {
 func TestEvaluatePasswordsWarning(t *testing.T) {
 	t.Parallel()
 
-	pws := []string{"password", "!!12&paper&SEA&onto&12!!"}
+	pws := []string{weakPassword, strongPassword}
 	_, warning := evaluatePasswords(pws, false)
 
 	// the warning is produced regardless of showScore, so a weak
@@ -85,7 +89,7 @@ func TestEvaluatePasswordsWarning(t *testing.T) {
 func TestEvaluatePasswordsNoWarning(t *testing.T) {
 	t.Parallel()
 
-	pws := []string{"!!12&paper&SEA&onto&12!!"}
+	pws := []string{strongPassword}
 	_, warning := evaluatePasswords(pws, false)
 
 	if warning != "" {
